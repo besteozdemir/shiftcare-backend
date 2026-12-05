@@ -95,6 +95,24 @@ test('API-T20: unknown routes and methods return 404', async (t) => {
   assert.equal(await head.text(), '');
 });
 
+test('API-T20: route and method matching takes precedence over JSON parsing', async (t) => {
+  const request = await serve(t, createTestApp());
+  const headers = { 'content-type': 'application/json' };
+  const undefinedRoutes = [
+    ['POST', healthPath],
+    ['POST', '/api/v1/missing'],
+    ['PATCH', '/api/v1/shifts/42'],
+  ];
+
+  for (const [method, path] of undefinedRoutes) {
+    for (const body of ['{}', '{"marker":']) {
+      const response = await request(path, { method, headers, body });
+      assert.equal(response.status, 404, `${method} ${path} with body ${body}`);
+      assert.equal((await response.json()).error.code, 'ROUTE_NOT_FOUND');
+    }
+  }
+});
+
 test('CORS exposes responses to the configured web origin', async (t) => {
   const request = await serve(t, createTestApp());
 
@@ -114,17 +132,37 @@ test('CORS exposes responses to the configured web origin', async (t) => {
   assert.equal(preflight.headers.get('access-control-allow-origin'), testConfig.corsOrigin);
 });
 
-test('API-T21: malformed and oversized JSON produce standard errors', async (t) => {
+test('API-T21: JSON write routes return standard parsing and validation errors', async (t) => {
   const request = await serve(t, createTestApp());
-  const options = { method: 'POST', headers: { 'content-type': 'application/json' } };
+  const headers = { 'content-type': 'application/json' };
+  const writeRoutes = [
+    ['POST', '/api/v1/nurses'],
+    ['PUT', '/api/v1/nurses/42'],
+    ['POST', '/api/v1/shifts'],
+    ['PUT', '/api/v1/shifts/42'],
+  ];
 
-  const invalid = await request(healthPath, { ...options, body: '{"marker":' });
-  assert.equal(invalid.status, 400);
-  assert.equal((await invalid.json()).error.code, 'INVALID_JSON');
+  for (const [method, path] of writeRoutes) {
+    const invalid = await request(path, { method, headers, body: '{"marker":' });
+    assert.equal(invalid.status, 400, `${method} ${path} with malformed JSON`);
+    assert.equal((await invalid.json()).error.code, 'INVALID_JSON');
 
-  const large = await request(healthPath, { ...options, body: JSON.stringify('a'.repeat(102400)) });
+    const missing = await request(path, { method, headers });
+    assert.equal(missing.status, 400, `${method} ${path} with no JSON body`);
+    assert.equal((await missing.json()).error.code, 'VALIDATION_ERROR');
+  }
+
+  const large = await request('/api/v1/nurses', {
+    method: 'POST', headers, body: JSON.stringify('a'.repeat(102400)),
+  });
   assert.equal(large.status, 413);
   assert.equal((await large.json()).error.code, 'PAYLOAD_TOO_LARGE');
+
+  const wrongType = await request('/api/v1/nurses', {
+    method: 'POST', headers: { 'content-type': 'text/plain' }, body: '{}',
+  });
+  assert.equal(wrongType.status, 415);
+  assert.equal((await wrongType.json()).error.code, 'UNSUPPORTED_MEDIA_TYPE');
 });
 
 test('API-T23: logger records the final status without query, body or unknown path values', async (t) => {
@@ -135,17 +173,19 @@ test('API-T23: logger records the final status without query, body or unknown pa
   await (await request(healthPath)).json();
   await (await request(healthPath + '?parameter=private-query-marker')).json();
   await (await request('/api/v1/private-path-marker')).json();
-  await (await request(healthPath, {
-    method: 'POST',
+  const invalidJson = {
     headers: { 'content-type': 'application/json' },
     body: '{"private-body-marker":',
-  })).json();
+  };
+  await (await request(healthPath, { ...invalidJson, method: 'POST' })).json();
+  await (await request('/api/v1/shifts/42', { ...invalidJson, method: 'PUT' })).json();
 
   assert.deepEqual(entries.map(({ method, endpoint, status }) => [method, endpoint, status]), [
     ['GET', healthPath, 200],
     ['GET', healthPath, 400],
     ['GET', '[unmatched]', 404],
-    ['POST', healthPath, 400],
+    ['POST', healthPath, 404],
+    ['PUT', '/api/v1/shifts/:id', 400],
   ]);
   for (const entry of entries) {
     assert.deepEqual(Object.keys(entry).sort(), ['endpoint', 'method', 'status', 'timestamp']);

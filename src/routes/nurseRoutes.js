@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { notFound } from '../middlewares/errorHandler.js';
+import { parseJsonBody } from '../middlewares/jsonBodyParser.js';
 import { requireNurseJson } from '../validators/nurseValidator.js';
 
 export const NURSES_PATH = '/api/v1/nurses';
@@ -11,12 +12,12 @@ export function createNurseRouter(controller) {
   router.route(NURSES_PATH)
     .head(notFound)
     .get(controller.list)
-    .post(requireNurseJson, controller.create);
+    .post(requireNurseJson, parseJsonBody, controller.create);
 
   router.route(NURSE_PATH)
     .head(notFound)
     .get(controller.detail)
-    .put(requireNurseJson, controller.update)
+    .put(requireNurseJson, parseJsonBody, controller.update)
     .delete(controller.remove);
 
   return router;

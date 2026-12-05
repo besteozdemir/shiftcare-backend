@@ -221,7 +221,7 @@ ShiftCare/
 
 Test verileri üretim veya gerçek personel verilerinden ayrı olmalıdır. Testler çalıştırılmadan başarılı olarak işaretlenmez.
 
-Backend yönergesi: ihtiyaç analizi, veri modeli ve API tasarım çıktıları; Node.js/Express, routing, CRUD, logger; Postman ekran görüntüleri, 1–2 sayfalık proje tanıtımı, README ve public kaynak kod deposu (`package.json` dahil). Backend senaryo değişikliği eğitmen tarafından henüz teyit edilmemiştir. Frontend yönergesi: React gibi bir JS kütüphanesi, CSS, ekle/listele/güncelle/sil, en az bir ekran görüntüsü, public repo ve canlı yayın. Vardiya yönetimi teknik olarak bu ölçütleri karşılayabilir.
+Backend yönergesi: ihtiyaç analizi, veri modeli ve API tasarım çıktıları; Node.js/Express, routing, CRUD, logger; Postman ekran görüntüleri, 1–2 sayfalık proje tanıtımı, README ve public kaynak kod deposu (`package.json` dahil). Proje sahibi, eğitmenin TaskFlow yerine ShiftCare senaryosuna izin verdiğini bildirdi (OI-011, **Closed**). Frontend yönergesi: React gibi bir JS kütüphanesi, CSS, ekle/listele/güncelle/sil, en az bir ekran görüntüsü, public repo ve canlı yayın. Vardiya yönetimi teknik olarak bu ölçütleri karşılayabilir.
 
 ## 11. Mimari karar kayıtları (ADR özeti)
 
@@ -264,3 +264,4 @@ Backend yönergesi: ihtiyaç analizi, veri modeli ve API tasarım çıktıları;
 |---|---|
 | 0.1 | İlk mimari taslak; Node.js/Express, React.js, PostgreSQL; backend/frontend kapsamı; katmanlar, güvenlik, teslim ve Codex çalışma kuralları |
 | 0.2 | 04.12.2026, TK-01. Onaylanan teknoloji ve yerel portlar kayda alındı. Vardiya referansı, dinlenme ve personel davranışları güncel tasarımla eşleştirildi. |
+| 0.2 | 05.12.2026. Proje sahibinin bildirdiği eğitim senaryosu onayı kayda alındı (OI-011). |
