@@ -1,8 +1,9 @@
 export class HttpError extends Error {
-  constructor(status, code, message) {
+  constructor(status, code, message, details) {
     super(message);
     this.status = status;
     this.code = code;
+    this.details = details;
   }
 }
 
@@ -18,16 +19,18 @@ const parserErrors = new Map([
 ]);
 
 const internalError = new HttpError(500, 'INTERNAL_ERROR', 'Beklenmeyen bir sunucu hatası oluştu.');
+const invalidPath = new HttpError(400, 'VALIDATION_ERROR', 'Gönderilen bilgiler geçersiz.');
 
 export function errorHandler(error, req, res, next) {
   if (res.headersSent) {
     return next(error);
   }
 
+  const isInvalidPath = error instanceof URIError && error.status === 400;
   const publicError = error instanceof HttpError
     ? error
-    : parserErrors.get(error?.type) ?? internalError;
-  const { status, code, message } = publicError;
+    : parserErrors.get(error?.type) ?? (isInvalidPath ? invalidPath : internalError);
+  const { status, code, message, details } = publicError;
 
-  res.status(status).json({ error: { code, message } });
+  res.status(status).json({ error: { code, message, details } });
 }

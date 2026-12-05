@@ -5,7 +5,13 @@ export function createRequestLogger(log, knownPaths) {
 
     res.once('finish', () => {
       // Log route templates and known paths only. Unmatched URLs may contain user data.
-      const endpoint = req.route?.path ?? (knownPaths.has(path) ? path : '[unmatched]');
+      const idTemplate = path.slice(0, path.lastIndexOf('/')) + '/:id';
+      let endpoint = req.route?.path ?? '[unmatched]';
+      if (knownPaths.has(path)) {
+        endpoint = path;
+      } else if (!path.endsWith('/') && knownPaths.has(idTemplate)) {
+        endpoint = idTemplate;
+      }
       log(JSON.stringify({ method: req.method, endpoint, timestamp, status: res.statusCode }));
     });
 
