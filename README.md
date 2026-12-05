@@ -71,19 +71,34 @@ Dosya değişikliklerini izlemeden çalıştırmak için `npm.cmd start`. Sağl�
 
 Express uygulaması `src/app.js` içinde kurulur. `src/server.js` HTTP sunucusunu ve bağlantı havuzunun yaşam döngüsünü yönetir. Logger, UTC zaman damgası, HTTP metodu, uç ve nihai durum kodunu JSON olarak yazar. Eşleşmeyen URL’ler `[unmatched]` olarak görünür.
 
+## Personel API (US-01–04)
+
+| Uç | Başarılı yanıt |
+|---|---|
+| `POST /api/v1/nurses` | `201` ve `Location` başlığı. `isActive` verilmezse `true`. |
+| `GET /api/v1/nurses` | `200`. `status=active\|inactive\|all`, varsayılan `active`, sıra ID artan. |
+| `GET /api/v1/nurses/:id` | `200`. Pasif kayıtlar da detaydan okunabilir. |
+| `PUT /api/v1/nurses/:id` | `200`. Tüm yazılabilir alanlar zorunlu. Pasif personel `isActive: true` ile yeniden etkinleştirilebilir. |
+| `DELETE /api/v1/nurses/:id` | Ataması olmayan kayıt için gövdesiz `204`. Ataması olan kayıt için `200` ve `data.action=deactivated`. |
+
+POST ve PUT `application/json` kullanır. Ad ve soyad kırpılır. Hizmet yılı negatif olmayan tamsayıdır ve bilgi amaçlıdır. Üç vardiya uygunluğu birbirinden bağımsız boolean alanlardır. Kayıtlar planlama havuzundaki hemşireler içindir. Sorumlu hemşireyi havuza eklemeyin. İstek gövdesi rol veya statü alanı kabul etmez.
+
+Geçersiz ID `400 VALIDATION_ERROR`, geçerli ama bulunamayan ID `404 NURSE_NOT_FOUND` döndürür. PUT ve DELETE aynı hemşire satırını transaction içinde kilitler. Uygunluk ve aktiflik değişikliklerinde mevcut vardiya atamaları korunur. Geçmiş atamalar güncel personel bilgisine bağlı kalır ve yeni uygunlukla çelişebilir.
+
 ## Test durumu
 
-`npm.cmd test` regresyon testlerini geçici yerel HTTP sunucuları ve kontrollü bağlantı havuzu örnekleriyle çalıştırır. `npm.cmd run test:db` gerçek PostgreSQL testlerini `shiftcare_test` üzerinde çalıştırır.
+`npm.cmd test` birim ve altyapı regresyon testlerini çalıştırır. `npm.cmd run test:db` şema ve personel API entegrasyon testlerini yalnızca doğrulanmış `shiftcare_test` üzerinde çalıştırır.
 
 | Kontrol | Sonuç |
 |---|---|
-| Otomatik testler | Pass · 15/15. Backend regresyonu, migration hedef doğrulaması, sıralama, tekrar çalıştırma ve rollback. |
+| Birim ve altyapı regresyon testleri | Pass · 22/22. Personel doğrulaması, servis kararları, transaction ve mevcut backend kontrolleri. |
 | Yerel başlatma | Pass · `npm.cmd start` ve `npm.cmd run dev` ile port 3001, veritabanı yapılandırması olmadan health 503, CORS ve logger doğrulandı. |
 | PostgreSQL bağlantı hatası | Pass · Gerçek `pg.Pool` ve kontrollü yerel bağlantı kesintisiyle health 503. |
 | PostgreSQL bağlantıları ve yetkiler | Pass · Dört rol kendi hedefinde doğrulandı. Uygulama rolleri personel ve atama tablolarında okuma/yazma, `shift_types` tablosunda okuma yetkisine sahip. |
 | Migration ve M/U/N seed | Pass · `shiftcare` ve `shiftcare_test` üzerinde beşer migration uygulandı. Tekrarda bekleyen migration bulunmadı ve kayıtlı geçmiş değişmedi. Her iki veritabanında üç vardiya türü doğrulandı. |
-| Gerçek PostgreSQL DB testleri | Pass · `shiftcare_test` üzerinde 5/5. Identity, zorunlu alanlar, FK, UNIQUE ve eşzamanlı yazma, silme kısıtları, rollback, DATE ve seed kontrolleri geçti. Test kayıtları temizlendi. |
+| Gerçek PostgreSQL DB testleri | Pass · `shiftcare_test` üzerinde 10/10. Beş şema regresyonu ve beş personel HTTP entegrasyon testi. Test kayıtları temizlendi. |
 | Gerçek proje PostgreSQL’i üzerinden health | Pass · `GET /api/v1/health` → `200`, `data.status=ok`, `data.database=up`. |
-| Personel ve vardiya API uçları | Not Run · İlgili geliştirme görevlerinde. |
+| Personel API (US-01–04) | Pass · API-T03–07, API-T18–19, API-T20–21’in personel senaryoları ve eşzamanlı atama/silme kilidi. |
+| Vardiya API ve Postman teslim kanıtları | Not Run · İlgili geliştirme ve teslim görevlerinde. |
 
 [Proje çalışma kuralları ve belge sürümleri](AGENTS.md) · [Mimari](docs/ShiftCare_SAD_v0.2.md) · [Veritabanı tasarımı](docs/ShiftCare_Database_Design_v0.2.md) · [API sözleşmesi](docs/ShiftCare_API_Specification_v0.2.md) · [Test planı](docs/ShiftCare_Test_Plan_v0.2.md)
