@@ -76,7 +76,9 @@ export function createNurseRepository(pool) {
 
     async lockById(client, id) {
       const { rows: [nurse] } = await client.query(
-        'SELECT is_active AS "isActive" FROM public.nurses WHERE id = $1 FOR UPDATE',
+        `SELECT is_active AS "isActive", can_work_regular AS "canWorkRegular",
+                can_work_extended AS "canWorkExtended", can_work_on_call AS "canWorkOnCall"
+         FROM public.nurses WHERE id = $1 FOR UPDATE`,
         [id],
       );
       return nurse;

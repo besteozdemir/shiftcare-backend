@@ -13,7 +13,7 @@
     "test": "node --test",
     "db:migrate": "node --env-file-if-exists=.env database/run-migrations.js development",
     "db:migrate:test": "node --env-file-if-exists=.env database/run-migrations.js test",
-    "test:db": "node --env-file-if-exists=.env --test --test-concurrency=1 database/check-schema.js tests/integration/nurses.postgres.js"
+    "test:db": "node --env-file-if-exists=.env --test --test-concurrency=1 database/check-schema.js tests/integration/nurses.postgres.js tests/integration/shifts.postgres.js"
   },
   "dependencies": {
     "cors": "2.8.6",

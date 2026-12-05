@@ -85,20 +85,38 @@ POST ve PUT `application/json` kullanır. Ad ve soyad kırpılır. Hizmet yılı
 
 Geçersiz ID `400 VALIDATION_ERROR`, geçerli ama bulunamayan ID `404 NURSE_NOT_FOUND` döndürür. PUT ve DELETE aynı hemşire satırını transaction içinde kilitler. Uygunluk ve aktiflik değişikliklerinde mevcut vardiya atamaları korunur. Geçmiş atamalar güncel personel bilgisine bağlı kalır ve yeni uygunlukla çelişebilir.
 
+## Vardiya API (US-05–08)
+
+| Uç | Başarılı yanıt |
+|---|---|
+| `POST /api/v1/shifts` | `201` ve `Location` başlığı. |
+| `GET /api/v1/shifts` | `200`. Tarih, ardından ID artan sırada. Pasif personelin eski atamaları da görünür. |
+| `GET /api/v1/shifts/:id` | `200`. Güncel personel ve vardiya türü bilgileriyle atama. |
+| `PUT /api/v1/shifts/:id` | `200`. Personel, tarih ve vardiya türü birlikte gönderilir. ID ve oluşturma zamanı korunur. |
+| `DELETE /api/v1/shifts/:id` | Gövdesiz `204`. İlgili atama silinir. |
+| `GET /api/v1/shift-types` | `200`. M, U, N sırasıyla. Saatler ve 9/13/24 saat süreleri referans tablosundan okunur. |
+
+POST ve PUT gövdesi `nurseId`, `shiftTypeCode` ve `shiftDate` alanlarını alır. Vardiya tarihi, saat dilimine çevrilmeden `YYYY-MM-DD` yerel iş günü olarak işlenir. Geçersiz giriş `400`, bulunamayan atama veya hemşire `404` döndürür. API v0.2, vardiya listesi için sorgu parametresi tanımlamaz. `month` dahil sorgu parametreleri `400` döndürür.
+
+Atama hedefi aktif ve vardiya türüne uygun olmalıdır. Aynı kişi ve güne ikinci atama ile nöbetin ertesi gününe atama `409` döndürür. Kontrol, önceki gün N bulunması ve yeni bir N’nin ertesi gününde atama bulunması durumlarını kapsar. PUT mevcut atamayı kendi çakışma kontrolünden çıkarır ve başarısızlıkta önceki kaydı korur.
+
+Vardiya yazmaları, personel güncelleme ve silmeyle aynı hemşire satırı kilidini kullanır. Aktarımda iki hemşire ID sırasıyla kilitlenir. PUT ve DELETE, kilit alındıktan sonra atamayı yeniden okur. Bu sırada atama değiştirilmişse `409 CONCURRENT_MODIFICATION` döner.
+
 ## Test durumu
 
-`npm.cmd test` birim ve altyapı regresyon testlerini çalıştırır. `npm.cmd run test:db` şema ve personel API entegrasyon testlerini yalnızca doğrulanmış `shiftcare_test` üzerinde çalıştırır.
+`npm.cmd test` birim ve altyapı regresyon testlerini çalıştırır. `npm.cmd run test:db` şema, personel ve vardiya API entegrasyon testlerini yalnızca doğrulanmış `shiftcare_test` üzerinde çalıştırır.
 
 | Kontrol | Sonuç |
 |---|---|
-| Birim ve altyapı regresyon testleri | Pass · 22/22. Personel doğrulaması, servis kararları, transaction ve mevcut backend kontrolleri. |
+| Birim ve altyapı regresyon testleri | Pass · 28/28. Vardiya doğrulaması ve kilit sırası dahil. |
 | Yerel başlatma | Pass · `npm.cmd start` ve `npm.cmd run dev` ile port 3001, veritabanı yapılandırması olmadan health 503, CORS ve logger doğrulandı. |
 | PostgreSQL bağlantı hatası | Pass · Gerçek `pg.Pool` ve kontrollü yerel bağlantı kesintisiyle health 503. |
 | PostgreSQL bağlantıları ve yetkiler | Pass · Dört rol kendi hedefinde doğrulandı. Uygulama rolleri personel ve atama tablolarında okuma/yazma, `shift_types` tablosunda okuma yetkisine sahip. |
 | Migration ve M/U/N seed | Pass · `shiftcare` ve `shiftcare_test` üzerinde beşer migration uygulandı. Tekrarda bekleyen migration bulunmadı ve kayıtlı geçmiş değişmedi. Her iki veritabanında üç vardiya türü doğrulandı. |
-| Gerçek PostgreSQL DB testleri | Pass · `shiftcare_test` üzerinde 10/10. Beş şema regresyonu ve beş personel HTTP entegrasyon testi. Test kayıtları temizlendi. |
+| Gerçek PostgreSQL DB testleri | Pass · `shiftcare_test` üzerinde 19/19. Beş şema, beş personel ve dokuz vardiya testi. Test kayıtları temizlendi. |
 | Gerçek proje PostgreSQL’i üzerinden health | Pass · `GET /api/v1/health` → `200`, `data.status=ok`, `data.database=up`. |
 | Personel API (US-01–04) | Pass · API-T03–07, API-T18–19, API-T20–21’in personel senaryoları ve eşzamanlı atama/silme kilidi. |
-| Vardiya API ve Postman teslim kanıtları | Not Run · İlgili geliştirme ve teslim görevlerinde. |
+| Vardiya API (US-05–08) | Pass · API-T02, API-T08–17, API-T20–22’nin vardiya senaryoları. Personel güncelleme ve silmeyle yarışan atamalar, ters yönlü aktarımlar ve kilit beklerken değişen atama doğrulandı. |
+| Postman teslim kanıtları | Not Run · TK-06. |
 
 [Proje çalışma kuralları ve belge sürümleri](AGENTS.md) · [Mimari](docs/ShiftCare_SAD_v0.2.md) · [Veritabanı tasarımı](docs/ShiftCare_Database_Design_v0.2.md) · [API sözleşmesi](docs/ShiftCare_API_Specification_v0.2.md) · [Test planı](docs/ShiftCare_Test_Plan_v0.2.md)
