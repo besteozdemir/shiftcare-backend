@@ -1,44 +1,18 @@
-import { HttpError } from '../middlewares/errorHandler.js';
+import { MAX_ID, validationError as invalid, validateQuery } from './requestValidator.js';
 
-const maxInt = 2147483647;
+export { parseId as parseNurseId, validateQuery as validateNurseQuery, requireJson as requireNurseJson } from './requestValidator.js';
 const names = ['firstName', 'lastName'];
 const availability = ['canWorkRegular', 'canWorkExtended', 'canWorkOnCall'];
 const fields = new Set([...names, 'yearsOfService', ...availability, 'isActive']);
 const statuses = new Set(['active', 'inactive', 'all']);
 
-function invalid(details) {
-  return new HttpError(400, 'VALIDATION_ERROR', 'Gönderilen bilgiler geçersiz.', details);
-}
-
-export function parseNurseId(value) {
-  const id = Number(value);
-  if (typeof value !== 'string' || !/^[0-9]+$/.test(value) || !Number.isInteger(id) || id < 1 || id > maxInt) {
-    throw invalid([{ field: 'id', message: 'ID pozitif bir tamsayı olmalıdır.' }]);
-  }
-  return id;
-}
-
-export function validateNurseQuery(query, allowedField) {
-  if (Object.keys(query).some((field) => field !== allowedField)) {
-    throw invalid();
-  }
-}
-
 export function parseNurseStatus(query) {
-  validateNurseQuery(query, 'status');
+  validateQuery(query, 'status');
   const status = query.status ?? 'active';
   if (!statuses.has(status)) {
     throw invalid([{ field: 'status', message: 'Aktiflik filtresi active, inactive veya all olmalıdır.' }]);
   }
   return status;
-}
-
-export function requireNurseJson(req, res, next) {
-  const mediaType = req.get('Content-Type')?.split(';', 1)[0].trim().toLowerCase();
-  if (mediaType !== 'application/json') {
-    throw new HttpError(415, 'UNSUPPORTED_MEDIA_TYPE', 'İstek biçimi desteklenmiyor.');
-  }
-  next();
 }
 
 export function parseNurseBody(body, isUpdate = false) {
@@ -60,7 +34,7 @@ export function parseNurseBody(body, isUpdate = false) {
   }
 
   const yearsOfService = body.yearsOfService;
-  if (!Number.isInteger(yearsOfService) || yearsOfService < 0 || yearsOfService > maxInt) {
+  if (!Number.isInteger(yearsOfService) || yearsOfService < 0 || yearsOfService > MAX_ID) {
     details.push({ field: 'yearsOfService', message: 'Hizmet yılı 0 ile 2147483647 arasında bir tamsayı olmalıdır.' });
   }
   nurse.yearsOfService = yearsOfService;
