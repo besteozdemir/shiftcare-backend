@@ -249,7 +249,7 @@ Testler planlanmıştır; henüz PostgreSQL üzerinde yürütülmemiştir. Postm
 ## 14. Açık konular ve sonraki adım
 
 - SRS OI-001–010, OI-012–014, özellikle ay sınırı saat paylaşımı, tatil/izin indirimi, hizmet yılının kurum/meslek tanımı ve gerçek kullanım koşulları açık. Hizmet yılı için v0.1 manuel tam sayı seçildi.
-- Backend TaskFlow yerine ShiftCare kabulü henüz teyit edilmedi (OI-011).
+- OI-011 (**Closed**). Proje sahibi, eğitmenin backend eğitim tesliminde TaskFlow yerine ShiftCare senaryosuna izin verdiğini bildirdi.
 - API ve frontend tasarımı ilgili güncel belgelerde. Hosting kararı açık. Veritabanı kurulumu ve migration çalıştırılması ilgili uygulama görevinde yürütülecek.
 
 ## 15. Sürüm geçmişi
@@ -258,3 +258,4 @@ Testler planlanmıştır; henüz PostgreSQL üzerinde yürütülmemiştir. Postm
 |---|---|---|
 | 0.1 | 04.12.2026 | İlk fiziksel PostgreSQL tasarımı, ERD ve migration planı. |
 | 0.2 | 04.12.2026 | TK-01. PostgreSQL ve pg kararı, yerel port ve iki yönlü dinlenme kontrolü kayda alındı. Personel silme ve pasife alma API referansı güncellendi. |
+| 0.2 | 05.12.2026 | Proje sahibinin bildirdiği eğitmen teyidiyle OI-011 durumu güncellendi. |

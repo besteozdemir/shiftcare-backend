@@ -230,7 +230,7 @@ Eğitim demosu, gerçek hastane kullanımına hazır veya çalışma mevzuatına
 
 ### Eğitim programının diğer teslimleri
 
-NovaStore SQL ve Flutter, Release 0.1 çalışma paketinin dışında kalan ayrı eğitim projeleridir. Backend için TaskFlow yerine ShiftCare senaryosunun kabulü eğitmen teyidi bekliyor.
+NovaStore SQL ve Flutter, Release 0.1 çalışma paketinin dışında kalan ayrı eğitim projeleridir. Proje sahibi, eğitmenin backend eğitim tesliminde TaskFlow yerine ShiftCare senaryosuna izin verdiğini bildirdi (OI-011, **Closed**).
 
 ## 10. Kabul kriterleri ve gereksinim izlenebilirliği
 
@@ -275,7 +275,7 @@ Bu kriterler taslak test hedefleridir; henüz testler çalıştırılmamış ve 
 | OI-008 | Tatil dağılımı, geçmiş ayların adaleti ve hedeflerin öncelikleri nasıl hesaplanır? | Optimizasyon |
 | OI-009 | Personel tercihleri ne zaman kesin kısıt olur? | Talep yönetimi |
 | OI-010 | Anonimleştirilmiş Excel çizelgesinin biçimi ve kullanılan kodlar nelerdir? | Excel çıktısı ve doğrulama |
-| OI-011 | Backend için TaskFlow yerine ShiftCare kabul ediliyor mu? | Eğitim teslimi; erken teyit |
+| OI-011 | Backend için TaskFlow yerine ShiftCare kabul ediliyor mu? | **Closed** · Proje sahibi, eğitmenin ShiftCare senaryosuna izin verdiğini bildirdi. |
 | OI-012 | Gerçek kullanımın kurum onayı ve geçerli çalışma kuralları nasıl sağlanacak? | Canlı kullanım öncesi |
 | OI-013 | Hizmet yılı kurumda mı, meslekte mi geçen süre? Doğrudan yıl mı, işe/mesleğe başlama tarihi mi tutulacak? | Personel modeli |
 | OI-014 | Ek mesai planlanan mı gerçekleşen çalışma üzerinden mi raporlanır? | Aylık bağımsız hesap ve hizmet yılının planlamaya etkisizliği doğrulandı |
@@ -300,3 +300,4 @@ Personel sayısı ve uygunluk sayıları açık gereksinim değildir; sistem gir
 | 0.2 | 04.12.2026 | Statü alanı kaldırıldı; sorumlu hemşire ana planlama havuzu dışında. Hizmet yılı ve minimum/ek mesai hesabı eklendi. Gün hesabı ve ek mesai ayrıntıları açık bırakıldı. |
 | 0.3 | 04.12.2026 | Minimum saat hesabında hafta içi günleri doğrulandı; ek mesai aylar arasında devretmez; hizmet yılı planlamayı etkilemez. BR-023/024 ve AT-019–021 eklendi. |
 | 0.4 | 04.12.2026 | TK-01. Release 0.1 kapsamı, PostgreSQL kalıcılığı, iki yönlü nöbet sonrası dinlenme, personel kayıtlarının korunması ve Postman kanıtları güncellendi. |
+| 0.4 | 05.12.2026 | Proje sahibinin bildirdiği eğitmen teyidi kayda alındı. OI-011 kapatıldı. |

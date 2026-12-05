@@ -171,7 +171,7 @@ US-20 için günlük ihtiyaçlar: Pzt/Çrş/Cuma 8 M + 5 U + 1 N; Sal/Per/Cmt 12
 
 ## 5. Ayrı eğitim iş paketleri
 
-Önceki sürümdeki NovaStore SQL ve Flutter iş paketleri ayrı eğitim projeleridir. Backend için TaskFlow yerine ShiftCare senaryosunun kabulü eğitmen teyidi bekliyor.
+Önceki sürümdeki NovaStore SQL ve Flutter iş paketleri ayrı eğitim projeleridir. Proje sahibi, eğitmenin backend eğitim tesliminde TaskFlow yerine ShiftCare senaryosuna izin verdiğini bildirdi (OI-011, **Closed**).
 
 ## 6. Release 0.1 uygulama sırası
 
@@ -187,7 +187,7 @@ GitHub Projects önerilen sütunlar: Backlog, Ready, In Progress, Review/Test, D
 
 | ID | Risk / karar | Önlem |
 |---|---|---|
-| R-01 | Backend konu onayı belirsiz | Eğitmenle ShiftCare senaryosunu erken teyit et |
+| R-01 | Backend eğitim senaryosu onayı (OI-011) | **Closed** · Eğitmenin ShiftCare senaryosuna izin verdiği proje sahibi tarafından bildirildi. |
 | R-02 | Eğitim teslim takvimi ve çalışma kapasitesi | Önceliği Release 0.1 Must işlerine ver |
 | R-03 | Hosting ve demo erişimi | İlgili teslim görevinde yayın ve API erişimini doğrula |
 | R-04 | Personel bilgileri public ortama sızabilir | Yalnızca sentetik kayıtlar; sırları commit etme |
@@ -210,3 +210,4 @@ GitHub Projects önerilen sütunlar: Backlog, Ready, In Progress, Review/Test, D
 |---|---|---|
 | 0.1 | 04.12.2026 | İlk iş listesi ve dört eğitim teslimi için taslak takvim. |
 | 0.2 | 04.12.2026 | TK-01. Aktif kapsam yalnız ShiftCare backend/web olarak güncellendi. PostgreSQL ve yerel portlar kayda alındı. US-03–06 ve TK-06 kabul ölçütleri API ve Test Planı ile eşleştirildi. |
+| 0.2 | 05.12.2026 | Proje sahibinin bildirdiği eğitmen teyidiyle R-01 kapatıldı (OI-011). |

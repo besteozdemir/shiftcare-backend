@@ -281,7 +281,9 @@ Codex: önce SRS, SAD, DBD ve bu belgeyi oku. Yalnız v0.1 zorunlu kapsam; opsiy
 ## 11. Açık kararlar ve sürüm geçmişi
 
 - Varsayılan geliştirme portu `3001`. `PORT` ile değiştirilirse frontend `VITE_API_BASE_URL` ve Postman `baseUrl` aynı adrese göre ayarlanır.
-- Backend eğitmeninin alternatif proje senaryosu onayı hâlâ teyit edilmedi. Hosting ve canlı demo erişim yöntemi açık. API/DB henüz uygulanmadı; hiçbir test çalıştırılmadı.
+- OI-011 (**Closed**). Proje sahibi, eğitmenin backend eğitim tesliminde TaskFlow yerine ShiftCare senaryosuna izin verdiğini bildirdi.
+- Hosting ve canlı demo erişim yöntemi açık. Bu sözleşme yazıldığında API/DB henüz uygulanmamış ve testler çalıştırılmamıştı.
 - SRS açık konuları (izin/tatil hesabı, ayı aşan nöbetin çalışma saatleri, ardışık gün ve üst sınırlar, sorumlu hemşire Excel satırı) bu belgede çözülmüş sayılmaz.
 - v0.1: ilk REST sözleşmesi, 12 endpoint, DTO, hata formatı, transaction kuralları, Postman planı.
 - v0.2 (04.12.2026, TK-01): varsayılan geliştirme portu 3001 oldu. Onaylanan davranışlar ve 10 CRUD ekran görüntüsü kayda alındı. API-T21 ve API-T22 kapsamı Test Planı ile hizalandı. URL sürümü `/api/v1` olarak devam eder.
+- v0.2 (05.12.2026). Proje sahibinin bildirdiği eğitim senaryosu onayı kayda alındı (OI-011).

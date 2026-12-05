@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { notFound } from '../middlewares/errorHandler.js';
+import { parseJsonBody } from '../middlewares/jsonBodyParser.js';
 import { requireJson } from '../validators/requestValidator.js';
 
 export const SHIFTS_PATH = '/api/v1/shifts';
@@ -12,12 +13,12 @@ export function createShiftRouter(controller) {
   router.route(SHIFTS_PATH)
     .head(notFound)
     .get(controller.list)
-    .post(requireJson, controller.create);
+    .post(requireJson, parseJsonBody, controller.create);
 
   router.route(SHIFT_PATH)
     .head(notFound)
     .get(controller.detail)
-    .put(requireJson, controller.update)
+    .put(requireJson, parseJsonBody, controller.update)
     .delete(controller.remove);
 
   router.route(SHIFT_TYPES_PATH)

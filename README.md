@@ -1,6 +1,20 @@
 # ShiftCare Backend
 
-ShiftCare Release 0.1, hemşire kayıtlarını ve manuel vardiya atamalarını yönetmek için tasarlanan bir eğitim demosudur. Backend altyapısı Node.js ve Express.js ile REST JSON API sunar. PostgreSQL bağlantı havuzu `pg` (node-postgres) kullanır.
+ShiftCare, hemşire kayıtlarını ve manuel vardiya atamalarını yönetmek için tasarlanan projedir. Backend altyapısı Node.js ve Express.js ile REST JSON API sunar.
+
+## Teslim Dokümanları
+
+[Proje tanıtımı](docs/ShiftCare_Backend_Proje_Tanitim_Final.pdf)
+
+### Postman CRUD ekran görüntüleri
+
+| İşlem | Personel | Vardiya |
+|---|---|---|
+| Ekleme | [Personel ekleme](postman/screenshots/01-create-nurse.png) | [Vardiya ekleme](postman/screenshots/05-create-shift.png) |
+| Listeleme | [Personel listesi](postman/screenshots/02-list-nurses.png) | [Vardiya listesi](postman/screenshots/06-list-shift.png) |
+| Detay | [Personel detayı](postman/screenshots/03-get-nurse-detail.png) | [Vardiya detayı](postman/screenshots/07-get-shift-detail.png) |
+| Güncelleme | [Personel güncelleme](postman/screenshots/04-update-nurse.png) | [Vardiya güncelleme](postman/screenshots/08-update-shift.png) |
+| Silme | [Personel silme](postman/screenshots/10-delete-nurse.png) | [Vardiya silme](postman/screenshots/09-delete-shift.png) |
 
 ## Yerel ortam
 

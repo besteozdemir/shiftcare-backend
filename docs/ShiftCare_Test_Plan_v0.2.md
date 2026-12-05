@@ -169,7 +169,9 @@ Entry: SRS/SAD/DBD/API/UI erişilebilir; ilgili özellik uygulanmış; bağıms�
 
 ## 9. Gelecek sürümler ve açık riskler
 
-Tam günlük kota, izin çakışması, eşit dağılım, hafta içi × 8 eksi tatil saatleri, aylık bağımsız ek mesai, Excel ve güvenlik/onay akışları sonraki sürümün test planına aittir. Ayı aşan nöbetin saat hesabı, yarım gün tatiller, kişisel izin etkisi ve üst sınırlar açık; gerçek kullanım öncesi paydaş/kurum doğrulaması şarttır. Sorumlu hemşire planlama havuzuna dahil değildir. Hizmet yılı optimizasyon girdisi değildir. Backend konu onayı, hosting ve gerçek çalışma ortamı henüz doğrulanmadı. Bu dosya bir test planıdır, yürütme raporu değildir.
+Tam günlük kota, izin çakışması, eşit dağılım, hafta içi × 8 eksi tatil saatleri, aylık bağımsız ek mesai, Excel ve güvenlik/onay akışları sonraki sürümün test planına aittir. Ayı aşan nöbetin saat hesabı, yarım gün tatiller, kişisel izin etkisi ve üst sınırlar açık; gerçek kullanım öncesi paydaş/kurum doğrulaması şarttır. Sorumlu hemşire planlama havuzuna dahil değildir. Hizmet yılı optimizasyon girdisi değildir. Hosting ve gerçek çalışma ortamı henüz doğrulanmadı. Bu dosya bir test planıdır, yürütme raporu değildir.
+
+OI-011 (**Closed**). Proje sahibi, eğitmenin backend eğitim tesliminde TaskFlow yerine ShiftCare senaryosuna izin verdiğini bildirdi.
 
 ## 10. Sürüm geçmişi
 
@@ -177,3 +179,4 @@ Tam günlük kota, izin çakışması, eşit dağılım, hafta içi × 8 eksi ta
 |---|---|---|
 | 0.1 | 04.12.2026 | İlk API, DB, UI ve teslim test planı. |
 | 0.2 | 04.12.2026 | TK-01. Yerel portlar ve belge referansları güncellendi. İki yönlü dinlenme, 400/404 ayrımı ve kurulum doğrulaması açıkça kaydedildi. On temel CRUD ekran görüntüsü teslim kapsamına işlendi. |
+| 0.2 | 05.12.2026 | Proje sahibinin bildirdiği eğitim senaryosu onayı kayda alındı (OI-011). |

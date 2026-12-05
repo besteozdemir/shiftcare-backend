@@ -30,7 +30,6 @@ export function createApp({ config = loadConfig(), pool, log = console.log } = {
   app.disable('x-powered-by');
   app.use(createRequestLogger(log, new Set([HEALTH_PATH, NURSES_PATH, NURSE_PATH, SHIFTS_PATH, SHIFT_PATH, SHIFT_TYPES_PATH])));
   app.use(cors({ origin: [config.corsOrigin] }));
-  app.use(express.json({ limit: '100kb', strict: false }));
   app.use(createHealthRouter(getHealth));
   app.use(createNurseRouter(nurseController));
   app.use(createShiftRouter(shiftController));
