@@ -1,0 +1,39 @@
+\set ON_ERROR_STOP on
+
+-- Run as the local PostgreSQL administrator from the postgres database.
+BEGIN;
+DO $$
+BEGIN
+    IF current_database() <> 'postgres'
+        OR inet_server_port() IS DISTINCT FROM 5432
+        OR NOT COALESCE(inet_server_addr() IN (inet '127.0.0.1', inet '::1'), false) THEN
+        RAISE EXCEPTION 'Connect to the local postgres maintenance database on port 5432.';
+    END IF;
+
+    IF EXISTS (SELECT FROM pg_database WHERE datname IN ('shiftcare', 'shiftcare_test'))
+        OR EXISTS (
+            SELECT FROM pg_roles
+            WHERE rolname IN ('shiftcare_owner', 'shiftcare_app', 'shiftcare_test_owner', 'shiftcare_test_app')
+        ) THEN
+        RAISE EXCEPTION 'A target database or role already exists. Inspect the existing setup before resuming.';
+    END IF;
+END
+$$;
+
+CREATE ROLE shiftcare_owner LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+CREATE ROLE shiftcare_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+CREATE ROLE shiftcare_test_owner LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+CREATE ROLE shiftcare_test_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+\password shiftcare_owner
+\password shiftcare_app
+\password shiftcare_test_owner
+\password shiftcare_test_app
+COMMIT;
+
+CREATE DATABASE shiftcare WITH OWNER shiftcare_owner TEMPLATE template0 ENCODING 'UTF8';
+REVOKE ALL ON DATABASE shiftcare FROM PUBLIC;
+GRANT CONNECT ON DATABASE shiftcare TO shiftcare_app;
+
+CREATE DATABASE shiftcare_test WITH OWNER shiftcare_test_owner TEMPLATE template0 ENCODING 'UTF8';
+REVOKE ALL ON DATABASE shiftcare_test FROM PUBLIC;
+GRANT CONNECT ON DATABASE shiftcare_test TO shiftcare_test_app;
