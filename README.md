@@ -102,6 +102,16 @@ Atama hedefi aktif ve vardiya türüne uygun olmalıdır. Aynı kişi ve güne i
 
 Vardiya yazmaları, personel güncelleme ve silmeyle aynı hemşire satırı kilidini kullanır. Aktarımda iki hemşire ID sırasıyla kilitlenir. PUT ve DELETE, kilit alındıktan sonra atamayı yeniden okur. Bu sırada atama değiştirilmişse `409 CONCURRENT_MODIFICATION` döner.
 
+## Postman testleri (TK-06)
+
+Backend kökünde test API’sini başlat. Başlatıcı yalnızca yerel `TEST_DATABASE_URL` üzerinden `shiftcare_test` bağlantısını kabul eder.
+
+```powershell
+node --env-file-if-exists=.env postman/start-test-api.js
+```
+
+Otomatik testler için [TK-06 koleksiyonunu](postman/ShiftCare_Postman_Collection.json) Postman Desktop **Local Collection Runner** ile çalıştır. Manuel kanıt için [demo koleksiyonundaki](postman/ShiftCare_Demo_Collection.json) 01–10 isteklerini **Send** ile sırayla gönder. Adımlar ve ekran görüntülerinin eşlemesi [Postman kılavuzunda](postman/POSTMAN_GUIDE.md).
+
 ## Test durumu
 
 `npm.cmd test` birim ve altyapı regresyon testlerini çalıştırır. `npm.cmd run test:db` şema, personel ve vardiya API entegrasyon testlerini yalnızca doğrulanmış `shiftcare_test` üzerinde çalıştırır.
@@ -117,6 +127,9 @@ Vardiya yazmaları, personel güncelleme ve silmeyle aynı hemşire satırı kil
 | Gerçek proje PostgreSQL’i üzerinden health | Pass · `GET /api/v1/health` → `200`, `data.status=ok`, `data.database=up`. |
 | Personel API (US-01–04) | Pass · API-T03–07, API-T18–19, API-T20–21’in personel senaryoları ve eşzamanlı atama/silme kilidi. |
 | Vardiya API (US-05–08) | Pass · API-T02, API-T08–17, API-T20–22’nin vardiya senaryoları. Personel güncelleme ve silmeyle yarışan atamalar, ters yönlü aktarımlar ve kilit beklerken değişen atama doğrulandı. |
-| Postman teslim kanıtları | Not Run · TK-06. |
+| Newman koleksiyonu (TK-06) | Pass · `shiftcare_test` üzerinde 42 koleksiyon isteği ve 85 assertion. Test kayıtları temizlendi. |
+| Postman Desktop Collection Runner | Pass · Kullanıcının çalıştırması 85/85 assertion, 0 failed, 0 skipped. |
+| Postman Desktop manuel demo | Pass · 10/10 CRUD ve 20/20 assertion. On PNG incelendi. Vardiya 119 ve personel 152, bu sırayla `204` ile silindi ve `shiftcare_test` üzerinde yoklukları doğrulandı. |
+| Newman health `503` | Not Run · TK-06 Newman çalıştırması sağlıklı test veritabanındaydı. |
 
-[Proje çalışma kuralları ve belge sürümleri](AGENTS.md) · [Mimari](docs/ShiftCare_SAD_v0.2.md) · [Veritabanı tasarımı](docs/ShiftCare_Database_Design_v0.2.md) · [API sözleşmesi](docs/ShiftCare_API_Specification_v0.2.md) · [Test planı](docs/ShiftCare_Test_Plan_v0.2.md)
+[TK-06 kapanış raporu](docs/test-results.md) · [Proje çalışma kuralları ve belge sürümleri](AGENTS.md) · [Mimari](docs/ShiftCare_SAD_v0.2.md) · [Veritabanı tasarımı](docs/ShiftCare_Database_Design_v0.2.md) · [API sözleşmesi](docs/ShiftCare_API_Specification_v0.2.md) · [Test planı](docs/ShiftCare_Test_Plan_v0.2.md)

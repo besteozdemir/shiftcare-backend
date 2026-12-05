@@ -1,0 +1,669 @@
+{
+  "info": {
+    "name": "ShiftCare Demo — 10 CRUD",
+    "description": "Yalnızca shiftcare_test API’sinde. 01–10 sırasıyla Send kullanın. Örnek kişi sentetiktir. 09 ile vardiyayı, 10 ile personeli silin. Yarıda kalırsa oluşturulmuş vardiya varsa 09, ardından personel varsa 10 ile aynı koleksiyon değişkenleri üzerinden temizleyin.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const base = pm.collectionVariables.get('baseUrl');",
+          "const originalUrl = pm.request.url.toString();",
+          "const method = pm.request.method;",
+          "const cv = pm.collectionVariables;",
+          "pm.request.url.update('http://127.0.0.1:3001/__shiftcare_demo_blocked__');",
+          "pm.variables.set('baseUrl', '');",
+          "",
+          "function refuse(message) {",
+          "  pm.test('Güvenli demo ön koşulları', function () { pm.expect.fail(message); });",
+          "  if (pm.execution && typeof pm.execution.skipRequest === 'function') pm.execution.skipRequest();",
+          "  throw new Error(message);",
+          "}",
+          "",
+          "if (!/^http:\\/\\/(localhost|127\\.0\\.0\\.1):3001\\/api\\/v1$/.test(base)) refuse('Yerel test API adresini kullanın.');",
+          "",
+          "// The SDK can expose the template or the already resolved URL.",
+          "const prefix = originalUrl.startsWith('{{baseUrl}}/') ? '{{baseUrl}}' : base;",
+          "if (!originalUrl.startsWith(prefix + '/')) refuse('İstek adresi koleksiyonun test API adresiyle eşleşmiyor.');",
+          "const route = /^(\\/nurses|\\/shifts)(?:\\/([^/?#]+))?(\\?status=all)?$/.exec(originalUrl.slice(prefix.length));",
+          "if (!route) refuse('İstek yolu demo uçlarından biri değil.');",
+          "const [, path, routeId, query] = route;",
+          "const isNurse = path === '/nurses';",
+          "const creating = method === 'POST';",
+          "if ((creating && routeId) || ((method === 'PUT' || method === 'DELETE') && !routeId)",
+          "  || !['GET', 'POST', 'PUT', 'DELETE'].includes(method) || (query && !(isNurse && method === 'GET' && !routeId))) {",
+          "  refuse('İstek metodu veya sorgusu demo adımıyla eşleşmiyor.');",
+          "}",
+          "",
+          "function ownedRecord(resource) {",
+          "  const id = cv.get(resource + 'Id');",
+          "  const stamp = cv.get(resource + 'CreatedAt');",
+          "  if (!/^[1-9][0-9]*$/.test(id) || Number(id) > 2147483647 || !stamp) {",
+          "    refuse('Önce ' + resource + ' oluşturma isteğini gönderin.');",
+          "  }",
+          "  pm.variables.set(resource + 'Id', id);",
+          "  return { id: Number(id), stamp };",
+          "}",
+          "",
+          "const resource = isNurse ? 'nurse' : 'shift';",
+          "if (creating && (cv.get(resource + 'Id') || (isNurse && cv.get('shiftId')))) {",
+          "  refuse('Bu koleksiyonda henüz temizlenmemiş bir demo kaydı var. Önce silme adımlarını tamamlayın.');",
+          "}",
+          "",
+          "const nurse = creating && isNurse ? null : ownedRecord('nurse');",
+          "const shift = isNurse || creating ? null : ownedRecord('shift');",
+          "const recordId = routeId ? (isNurse ? nurse.id : shift.id) : null;",
+          "if (routeId && routeId !== '{{' + resource + 'Id}}' && routeId !== String(recordId)) {",
+          "  refuse('URL’deki ID bu koleksiyonun oluşturduğu kayıtla eşleşmiyor.');",
+          "}",
+          "",
+          "function enableRequest() {",
+          "  pm.variables.set('baseUrl', base);",
+          "  pm.request.url.update(base + path + (recordId === null ? '' : '/' + recordId) + (query || ''));",
+          "}",
+          "if (!isNurse && (creating || method === 'PUT')) {",
+          "  let body;",
+          "  try { body = JSON.parse(pm.variables.replaceIn(pm.request.body.raw)); }",
+          "  catch { refuse('Geçerli bir JSON gövdesi gönderin.'); }",
+          "  if (!body || body.nurseId !== nurse.id) refuse('Vardiyayı yalnızca bu koleksiyonun oluşturduğu hemşireye atayın.');",
+          "}",
+          "if (isNurse && method === 'DELETE' && cv.get('shiftId')) refuse('Önce 09 numaralı vardiya silme isteğini gönderin.');",
+          "",
+          "function safeGet(route, callback) {",
+          "  pm.sendRequest({ url: base + route, method: 'GET' }, function (error, response) {",
+          "    if (error || !response || response.code !== 200 || response.headers.get('X-ShiftCare-Test-Database') !== 'shiftcare_test') {",
+          "      refuse('Doğrulanmış test API’si veya beklenen demo kaydı bulunamadı.');",
+          "    }",
+          "    callback(response.json().data);",
+          "  });",
+          "}",
+          "",
+          "function verifyNurse(next) {",
+          "  if (!nurse) return next();",
+          "  safeGet('/nurses/' + nurse.id, function (record) {",
+          "    if (record.id !== nurse.id || record.createdAt !== nurse.stamp) refuse('Hemşire bu demo çalıştırmasına ait değil.');",
+          "    next();",
+          "  });",
+          "}",
+          "",
+          "function verifyShift(next) {",
+          "  if (!shift) return next();",
+          "  safeGet('/shifts/' + shift.id, function (record) {",
+          "    if (record.id !== shift.id || record.nurseId !== nurse.id || record.createdAt !== shift.stamp) {",
+          "      refuse('Vardiya bu demo çalıştırmasına ait değil.');",
+          "    }",
+          "    next();",
+          "  });",
+          "}",
+          "",
+          "safeGet('/health', function (health) {",
+          "  if (health.status !== 'ok' || health.database !== 'up') refuse('Test veritabanı sağlıklı değil.');",
+          "  verifyNurse(function () {",
+          "    verifyShift(function () {",
+          "      if (isNurse && method === 'DELETE') {",
+          "        safeGet('/shifts', function (assignments) {",
+          "          if (assignments.some(item => item.nurseId === nurse.id)) refuse('Hemşireye bağlı vardiyalar var. Önce onları doğrulayın.');",
+          "          enableRequest();",
+          "        });",
+          "      } else {",
+          "        enableRequest();",
+          "      }",
+          "    });",
+          "  });",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3001/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "nurseId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "nurseCreatedAt",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "shiftId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "shiftCreatedAt",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Create nurse",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "if (pm.response.code === 201) {",
+              "  const record = pm.response.json().data;",
+              "  if (Number.isInteger(record.id) && record.id > 0 && record.createdAt) {",
+              "    pm.collectionVariables.set('nurseId', String(record.id));",
+              "    pm.collectionVariables.set('nurseCreatedAt', record.createdAt);",
+              "  }",
+              "}",
+              "pm.test('Demo yanıtı sözleşmeye uygun', function () {",
+              "  const data = pm.response.json().data;",
+              "  pm.expect(data.id).to.be.a('number').and.above(0);",
+              "  pm.expect(data).to.have.all.keys('id', 'firstName', 'lastName', 'yearsOfService', 'canWorkRegular', 'canWorkExtended', 'canWorkOnCall', 'isActive', 'createdAt', 'updatedAt');",
+              "  const sent = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));",
+              "  for (const key of Object.keys(sent)) {",
+              "    const value = key === 'firstName' || key === 'lastName' ? sent[key].trim() : sent[key];",
+              "    pm.expect(data[key], key).to.eql(value);",
+              "  }",
+              "  if (!Object.prototype.hasOwnProperty.call(sent, 'isActive')) pm.expect(data.isActive).to.eql(true);",
+              "  pm.expect(pm.response.headers.get('Location')).to.eql('/api/v1/nurses/' + data.id);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/nurses",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "nurses"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\": \"Ayşe\",\n  \"lastName\": \"Yılmaz\",\n  \"yearsOfService\": 4,\n  \"canWorkRegular\": true,\n  \"canWorkExtended\": true,\n  \"canWorkOnCall\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "02 - List nurses",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Demo yanıtı sözleşmeye uygun', function () {",
+              "  const data = pm.response.json().data;",
+              "  pm.expect(data).to.be.an('array');",
+              "  pm.expect(data.some(record => record.id === Number(pm.collectionVariables.get('nurseId')) && record.createdAt === pm.collectionVariables.get('nurseCreatedAt'))).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/nurses?status=all",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "nurses"
+          ],
+          "query": [
+            {
+              "key": "status",
+              "value": "all"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "03 - Get nurse detail",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Demo yanıtı sözleşmeye uygun', function () {",
+              "  const data = pm.response.json().data;",
+              "  pm.expect(data.id).to.be.a('number').and.above(0);",
+              "  pm.expect(data).to.have.all.keys('id', 'firstName', 'lastName', 'yearsOfService', 'canWorkRegular', 'canWorkExtended', 'canWorkOnCall', 'isActive', 'createdAt', 'updatedAt');",
+              "  pm.expect(data.id).to.eql(Number(pm.collectionVariables.get('nurseId')));",
+              "  pm.expect(data.createdAt).to.eql(pm.collectionVariables.get('nurseCreatedAt'));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/nurses/{{nurseId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "nurses",
+            "{{nurseId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "04 - Update nurse",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Demo yanıtı sözleşmeye uygun', function () {",
+              "  const data = pm.response.json().data;",
+              "  pm.expect(data.id).to.be.a('number').and.above(0);",
+              "  pm.expect(data).to.have.all.keys('id', 'firstName', 'lastName', 'yearsOfService', 'canWorkRegular', 'canWorkExtended', 'canWorkOnCall', 'isActive', 'createdAt', 'updatedAt');",
+              "  const sent = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));",
+              "  for (const key of Object.keys(sent)) {",
+              "    const value = key === 'firstName' || key === 'lastName' ? sent[key].trim() : sent[key];",
+              "    pm.expect(data[key], key).to.eql(value);",
+              "  }",
+              "  pm.expect(data.id).to.eql(Number(pm.collectionVariables.get('nurseId')));",
+              "  pm.expect(data.createdAt).to.eql(pm.collectionVariables.get('nurseCreatedAt'));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/nurses/{{nurseId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "nurses",
+            "{{nurseId}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\": \"Ayşe\",\n  \"lastName\": \"Yılmaz\",\n  \"yearsOfService\": 5,\n  \"canWorkRegular\": true,\n  \"canWorkExtended\": true,\n  \"canWorkOnCall\": true,\n  \"isActive\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "05 - Create shift",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "if (pm.response.code === 201) {",
+              "  const record = pm.response.json().data;",
+              "  if (Number.isInteger(record.id) && record.id > 0 && record.createdAt) {",
+              "    pm.collectionVariables.set('shiftId', String(record.id));",
+              "    pm.collectionVariables.set('shiftCreatedAt', record.createdAt);",
+              "  }",
+              "}",
+              "pm.test('Demo yanıtı sözleşmeye uygun', function () {",
+              "  const data = pm.response.json().data;",
+              "  pm.expect(data.id).to.be.a('number').and.above(0);",
+              "  pm.expect(data.nurseId).to.eql(Number(pm.collectionVariables.get('nurseId')));",
+              "  pm.expect(data.nurse.id).to.eql(data.nurseId);",
+              "  pm.expect(data.shiftType.code).to.eql(data.shiftTypeCode);",
+              "  pm.expect(data.shiftType.durationHours).to.eql({\"M\":9,\"U\":13,\"N\":24}[data.shiftTypeCode]);",
+              "  const sent = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));",
+              "  for (const key of Object.keys(sent)) {",
+              "    const value = key === 'firstName' || key === 'lastName' ? sent[key].trim() : sent[key];",
+              "    pm.expect(data[key], key).to.eql(value);",
+              "  }",
+              "  pm.expect(pm.response.headers.get('Location')).to.eql('/api/v1/shifts/' + data.id);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/shifts",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "shifts"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nurseId\": {{nurseId}},\n  \"shiftTypeCode\": \"M\",\n  \"shiftDate\": \"2032-12-07\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "06 - List shifts",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Demo yanıtı sözleşmeye uygun', function () {",
+              "  const data = pm.response.json().data;",
+              "  pm.expect(data).to.be.an('array');",
+              "  pm.expect(data.some(record => record.id === Number(pm.collectionVariables.get('shiftId')) && record.nurseId === Number(pm.collectionVariables.get('nurseId')) && record.createdAt === pm.collectionVariables.get('shiftCreatedAt'))).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/shifts",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "shifts"
+          ]
+        }
+      }
+    },
+    {
+      "name": "07 - Get shift detail",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Demo yanıtı sözleşmeye uygun', function () {",
+              "  const data = pm.response.json().data;",
+              "  pm.expect(data.id).to.be.a('number').and.above(0);",
+              "  pm.expect(data.nurseId).to.eql(Number(pm.collectionVariables.get('nurseId')));",
+              "  pm.expect(data.nurse.id).to.eql(data.nurseId);",
+              "  pm.expect(data.shiftType.code).to.eql(data.shiftTypeCode);",
+              "  pm.expect(data.shiftType.durationHours).to.eql({\"M\":9,\"U\":13,\"N\":24}[data.shiftTypeCode]);",
+              "  pm.expect(data.id).to.eql(Number(pm.collectionVariables.get('shiftId')));",
+              "  pm.expect(data.createdAt).to.eql(pm.collectionVariables.get('shiftCreatedAt'));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/shifts/{{shiftId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "shifts",
+            "{{shiftId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "08 - Update shift",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Demo yanıtı sözleşmeye uygun', function () {",
+              "  const data = pm.response.json().data;",
+              "  pm.expect(data.id).to.be.a('number').and.above(0);",
+              "  pm.expect(data.nurseId).to.eql(Number(pm.collectionVariables.get('nurseId')));",
+              "  pm.expect(data.nurse.id).to.eql(data.nurseId);",
+              "  pm.expect(data.shiftType.code).to.eql(data.shiftTypeCode);",
+              "  pm.expect(data.shiftType.durationHours).to.eql({\"M\":9,\"U\":13,\"N\":24}[data.shiftTypeCode]);",
+              "  const sent = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));",
+              "  for (const key of Object.keys(sent)) {",
+              "    const value = key === 'firstName' || key === 'lastName' ? sent[key].trim() : sent[key];",
+              "    pm.expect(data[key], key).to.eql(value);",
+              "  }",
+              "  pm.expect(data.id).to.eql(Number(pm.collectionVariables.get('shiftId')));",
+              "  pm.expect(data.createdAt).to.eql(pm.collectionVariables.get('shiftCreatedAt'));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/shifts/{{shiftId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "shifts",
+            "{{shiftId}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nurseId\": {{nurseId}},\n  \"shiftTypeCode\": \"U\",\n  \"shiftDate\": \"2032-12-07\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "09 - Delete shift",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 204', function () {",
+              "  pm.response.to.have.status(204);",
+              "});",
+              "if (pm.response.code === 204) {",
+              "  pm.collectionVariables.unset('shiftId');",
+              "  pm.collectionVariables.unset('shiftCreatedAt');",
+              "}",
+              "pm.test('Demo yanıtı sözleşmeye uygun', function () {",
+              "  pm.expect(pm.response.text()).to.eql('');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/shifts/{{shiftId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "shifts",
+            "{{shiftId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "10 - Delete nurse",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 204', function () {",
+              "  pm.response.to.have.status(204);",
+              "});",
+              "if (pm.response.code === 204) {",
+              "  pm.collectionVariables.unset('nurseId');",
+              "  pm.collectionVariables.unset('nurseCreatedAt');",
+              "}",
+              "pm.test('Demo yanıtı sözleşmeye uygun', function () {",
+              "  pm.expect(pm.response.text()).to.eql('');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/nurses/{{nurseId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "nurses",
+            "{{nurseId}}"
+          ]
+        },
+        "description": "09 numaralı vardiya silme isteğinden sonra gönderin."
+      }
+    }
+  ]
+}

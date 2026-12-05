@@ -1,0 +1,2217 @@
+{
+  "info": {
+    "name": "ShiftCare API v1 — TK-06",
+    "description": "Yerel Test Runner. Önce postman/start-test-api.js ile shiftcare_test API’sini başlatın. Dosya, test sırası ve ekran görüntüleri için POSTMAN_GUIDE.md dosyasına bakın.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const base = pm.collectionVariables.get('baseUrl');",
+          "const requestUrl = pm.request.url.toString();",
+          "const requestBody = pm.request.body && pm.request.body.raw || '';",
+          "pm.variables.set('baseUrl', '');",
+          "",
+          "function refuse(message) {",
+          "  pm.test('Yalnızca doğrulanmış yerel test API’si ve bu çalıştırmanın kayıtları kullanılır', function () {",
+          "    pm.expect.fail(message);",
+          "  });",
+          "  if (pm.execution && typeof pm.execution.skipRequest === 'function') {",
+          "    pm.execution.skipRequest();",
+          "  }",
+          "  throw new Error(message);",
+          "}",
+          "",
+          "if (!/^http:\\/\\/(localhost|127\\.0\\.0\\.1):3001\\/api\\/v1$/.test(base)) {",
+          "  refuse('Koleksiyonun baseUrl değişkeni yerel test API adresi olmalıdır.');",
+          "}",
+          "",
+          "const idKeys = ['nurseId', 'deleteNurseId', 'deletedNurseId', 'shiftId', 'deletedShiftId', 'nightShiftId', 'followingShiftId'];",
+          "for (const key of idKeys.concat('runTag')) {",
+          "  const placeholder = '{{' + key + '}}';",
+          "  if (requestUrl.includes(placeholder) || requestBody.includes(placeholder)) {",
+          "    const value = pm.collectionVariables.get(key);",
+          "    const valid = key === 'runTag' ? /^[0-9a-f-]{36}$/i.test(value) : /^[1-9][0-9]*$/.test(value) && Number(value) <= 2147483647;",
+          "    if (!valid) refuse('Eksik çalışma değişkeni: ' + key + '. Önce önceki istekleri çalıştırın.');",
+          "    pm.variables.set(key, value);",
+          "  }",
+          "}",
+          "",
+          "pm.sendRequest({ url: base + '/health', method: 'GET' }, function (error, response) {",
+          "  if (error || !response || response.code !== 200 || response.headers.get('X-ShiftCare-Test-Database') !== 'shiftcare_test') {",
+          "    refuse('Test sunucusu doğrulanamadı. postman/start-test-api.js ile başlatın.');",
+          "  }",
+          "  pm.variables.set('baseUrl', base);",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3001/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "runTag",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "nurseId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "deleteNurseId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "shiftId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "nightShiftId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "followingShiftId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "deletedNurseId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "deletedShiftId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "nurseCreatedAt",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "shiftCreatedAt",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "followingShiftSnapshot",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "item": [
+        {
+          "name": "API-T01 - Health and initialize run",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data).to.eql({ status: 'ok', database: 'up' });",
+                  "  pm.expect(pm.response.headers.get('X-ShiftCare-Test-Database')).to.eql('shiftcare_test');",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  const pending = [\"nurseId\",\"deleteNurseId\",\"shiftId\",\"nightShiftId\",\"followingShiftId\"].filter(key => pm.collectionVariables.get(key));",
+                  "  pm.test('Önceki çalıştırmada açık test kaydı kalmadı', function () { pm.expect(pending).to.be.empty; });",
+                  "  if (pending.length) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "  } else {",
+                  "    for (const key of ['deletedNurseId', 'deletedShiftId', 'nurseCreatedAt', 'shiftCreatedAt', 'followingShiftSnapshot']) pm.collectionVariables.unset(key);",
+                  "    pm.collectionVariables.set('runTag', pm.variables.replaceIn('{{$guid}}'));",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Nurse Management",
+      "item": [
+        {
+          "name": "01 - Create nurse",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data).to.have.all.keys('id', 'firstName', 'lastName', 'yearsOfService', 'canWorkRegular', 'canWorkExtended', 'canWorkOnCall', 'isActive', 'createdAt', 'updatedAt');",
+                  "  pm.expect(Number.isInteger(data.id) && data.id > 0).to.eql(true);",
+                  "  pm.expect(data.lastName).to.eql(pm.collectionVariables.get('runTag'));",
+                  "  pm.expect(new Date(data.createdAt).toISOString()).to.eql(data.createdAt);",
+                  "  pm.expect(new Date(data.updatedAt).toISOString()).to.eql(data.updatedAt);",
+                  "  pm.expect(pm.response.headers.get('Location')).to.eql('/api/v1/nurses/' + data.id);",
+                  "  pm.expect(data).to.include({ firstName: 'Fixture TK06', yearsOfService: 3, canWorkRegular: true, canWorkExtended: true, canWorkOnCall: true, isActive: true });",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "  const id = pm.response.json().data.id;",
+                  "  if (Number.isInteger(id) && id > 0 && id <= 2147483647) pm.collectionVariables.set('nurseId', String(id));",
+                  "}",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('nurseCreatedAt', pm.response.json().data.createdAt);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/nurses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "nurses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Fixture TK06\",\n  \"lastName\": \"{{runTag}}\",\n  \"yearsOfService\": 3,\n  \"canWorkRegular\": true,\n  \"canWorkExtended\": true,\n  \"canWorkOnCall\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "API-T03. Ana sentetik personel, vardiya ve iş kuralı senaryolarında kullanılır."
+          }
+        },
+        {
+          "name": "02 - List nurses",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data).to.be.an('array');",
+                  "  const ids = data.map(nurse => nurse.id);",
+                  "  pm.expect(ids).to.eql(ids.slice().sort((a, b) => a - b));",
+                  "  const nurse = data.find(nurse => nurse.id === Number(pm.collectionVariables.get('nurseId')));",
+                  "  pm.expect(nurse).to.include({ firstName: 'Fixture TK06', lastName: pm.collectionVariables.get('runTag'), isActive: true });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/nurses?status=all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "nurses"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "all"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "03 - Get nurse detail",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data).to.have.all.keys('id', 'firstName', 'lastName', 'yearsOfService', 'canWorkRegular', 'canWorkExtended', 'canWorkOnCall', 'isActive', 'createdAt', 'updatedAt');",
+                  "  pm.expect(Number.isInteger(data.id) && data.id > 0).to.eql(true);",
+                  "  pm.expect(data.lastName).to.eql(pm.collectionVariables.get('runTag'));",
+                  "  pm.expect(new Date(data.createdAt).toISOString()).to.eql(data.createdAt);",
+                  "  pm.expect(new Date(data.updatedAt).toISOString()).to.eql(data.updatedAt);",
+                  "  pm.expect(data).to.include({ id: Number(pm.collectionVariables.get('nurseId')), firstName: 'Fixture TK06', isActive: true });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/nurses/{{nurseId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "nurses",
+                "{{nurseId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "04 - Update nurse",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data).to.have.all.keys('id', 'firstName', 'lastName', 'yearsOfService', 'canWorkRegular', 'canWorkExtended', 'canWorkOnCall', 'isActive', 'createdAt', 'updatedAt');",
+                  "  pm.expect(Number.isInteger(data.id) && data.id > 0).to.eql(true);",
+                  "  pm.expect(data.lastName).to.eql(pm.collectionVariables.get('runTag'));",
+                  "  pm.expect(new Date(data.createdAt).toISOString()).to.eql(data.createdAt);",
+                  "  pm.expect(new Date(data.updatedAt).toISOString()).to.eql(data.updatedAt);",
+                  "  pm.expect(data).to.include({ id: Number(pm.collectionVariables.get('nurseId')), firstName: 'Fixture TK06 Updated', yearsOfService: 4, canWorkRegular: true, canWorkExtended: false, canWorkOnCall: true, isActive: true });",
+                  "  pm.expect(data.createdAt).to.eql(pm.collectionVariables.get('nurseCreatedAt'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/nurses/{{nurseId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "nurses",
+                "{{nurseId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Fixture TK06 Updated\",\n  \"lastName\": \"{{runTag}}\",\n  \"yearsOfService\": 4,\n  \"canWorkRegular\": true,\n  \"canWorkExtended\": false,\n  \"canWorkOnCall\": true,\n  \"isActive\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "API-T05. U uygunluğunu kapatır ve daha sonraki 409 senaryosunu hazırlar."
+          }
+        },
+        {
+          "name": "Fixture - Create unassigned nurse",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data).to.have.all.keys('id', 'firstName', 'lastName', 'yearsOfService', 'canWorkRegular', 'canWorkExtended', 'canWorkOnCall', 'isActive', 'createdAt', 'updatedAt');",
+                  "  pm.expect(Number.isInteger(data.id) && data.id > 0).to.eql(true);",
+                  "  pm.expect(data.lastName).to.eql(pm.collectionVariables.get('runTag'));",
+                  "  pm.expect(new Date(data.createdAt).toISOString()).to.eql(data.createdAt);",
+                  "  pm.expect(new Date(data.updatedAt).toISOString()).to.eql(data.updatedAt);",
+                  "  pm.expect(pm.response.headers.get('Location')).to.eql('/api/v1/nurses/' + data.id);",
+                  "  pm.expect(data).to.include({ firstName: 'Fixture TK06 Delete', yearsOfService: 3, canWorkRegular: true, canWorkExtended: true, canWorkOnCall: true, isActive: true });",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "  const id = pm.response.json().data.id;",
+                  "  if (Number.isInteger(id) && id > 0 && id <= 2147483647) pm.collectionVariables.set('deleteNurseId', String(id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/nurses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "nurses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Fixture TK06 Delete\",\n  \"lastName\": \"{{runTag}}\",\n  \"yearsOfService\": 3,\n  \"canWorkRegular\": true,\n  \"canWorkExtended\": true,\n  \"canWorkOnCall\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "05 - Delete unassigned nurse",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () {",
+                  "  pm.response.to.have.status(204);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  pm.expect(pm.response.text()).to.eql('');",
+                  "});",
+                  "if (pm.response.code === 204) {",
+                  "  pm.collectionVariables.set('deletedNurseId', pm.collectionVariables.get('deleteNurseId'));",
+                  "  pm.collectionVariables.unset('deleteNurseId');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/nurses/{{deleteNurseId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "nurses",
+                "{{deleteNurseId}}"
+              ]
+            },
+            "description": "API-T07. Bu sentetik hemşireye vardiya atanmaz; ana hemşire sonraki klasörlerde kalır."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Shift Management",
+      "item": [
+        {
+          "name": "06 - Create shift",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data).to.have.all.keys('id', 'nurseId', 'shiftTypeCode', 'shiftDate', 'nurse', 'shiftType', 'createdAt', 'updatedAt');",
+                  "  pm.expect(Number.isInteger(data.id) && data.id > 0).to.eql(true);",
+                  "  pm.expect(data).to.include({ nurseId: Number(pm.collectionVariables.get('nurseId')), shiftTypeCode: 'M', shiftDate: '2032-12-15' });",
+                  "  pm.expect(data.nurse).to.eql({ id: Number(pm.collectionVariables.get('nurseId')), firstName: 'Fixture TK06 Updated', lastName: pm.collectionVariables.get('runTag'), isActive: true });",
+                  "  pm.expect(data.shiftType).to.eql({\"code\":\"M\",\"name\":\"Normal mesai\",\"startTime\":\"08:00\",\"endTime\":\"17:00\",\"durationHours\":9,\"endsNextDay\":false});",
+                  "  pm.expect(new Date(data.createdAt).toISOString()).to.eql(data.createdAt);",
+                  "  pm.expect(new Date(data.updatedAt).toISOString()).to.eql(data.updatedAt);",
+                  "  pm.expect(pm.response.headers.get('Location')).to.eql('/api/v1/shifts/' + data.id);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "  const id = pm.response.json().data.id;",
+                  "  if (Number.isInteger(id) && id > 0 && id <= 2147483647) pm.collectionVariables.set('shiftId', String(id));",
+                  "}",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('shiftCreatedAt', pm.response.json().data.createdAt);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/shifts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "shifts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nurseId\": {{nurseId}},\n  \"shiftTypeCode\": \"M\",\n  \"shiftDate\": \"2032-12-15\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "07 - List shifts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data).to.be.an('array');",
+                  "  pm.expect(data).to.eql(data.slice().sort((a, b) => a.shiftDate.localeCompare(b.shiftDate) || a.id - b.id));",
+                  "  const shift = data.find(shift => shift.id === Number(pm.collectionVariables.get('shiftId')));",
+                  "  pm.expect(shift).to.include({ nurseId: Number(pm.collectionVariables.get('nurseId')), shiftTypeCode: 'M', shiftDate: '2032-12-15' });",
+                  "  pm.expect(shift.shiftType.durationHours).to.eql(9);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/shifts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "shifts"
+              ]
+            }
+          }
+        },
+        {
+          "name": "08 - Get shift detail",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data).to.have.all.keys('id', 'nurseId', 'shiftTypeCode', 'shiftDate', 'nurse', 'shiftType', 'createdAt', 'updatedAt');",
+                  "  pm.expect(Number.isInteger(data.id) && data.id > 0).to.eql(true);",
+                  "  pm.expect(data).to.include({ nurseId: Number(pm.collectionVariables.get('nurseId')), shiftTypeCode: 'M', shiftDate: '2032-12-15' });",
+                  "  pm.expect(data.nurse).to.eql({ id: Number(pm.collectionVariables.get('nurseId')), firstName: 'Fixture TK06 Updated', lastName: pm.collectionVariables.get('runTag'), isActive: true });",
+                  "  pm.expect(data.shiftType).to.eql({\"code\":\"M\",\"name\":\"Normal mesai\",\"startTime\":\"08:00\",\"endTime\":\"17:00\",\"durationHours\":9,\"endsNextDay\":false});",
+                  "  pm.expect(new Date(data.createdAt).toISOString()).to.eql(data.createdAt);",
+                  "  pm.expect(new Date(data.updatedAt).toISOString()).to.eql(data.updatedAt);",
+                  "  pm.expect(data.id).to.eql(Number(pm.collectionVariables.get('shiftId')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/shifts/{{shiftId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "shifts",
+                "{{shiftId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "09 - Update shift",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data).to.have.all.keys('id', 'nurseId', 'shiftTypeCode', 'shiftDate', 'nurse', 'shiftType', 'createdAt', 'updatedAt');",
+                  "  pm.expect(Number.isInteger(data.id) && data.id > 0).to.eql(true);",
+                  "  pm.expect(data).to.include({ nurseId: Number(pm.collectionVariables.get('nurseId')), shiftTypeCode: 'N', shiftDate: '2032-12-15' });",
+                  "  pm.expect(data.nurse).to.eql({ id: Number(pm.collectionVariables.get('nurseId')), firstName: 'Fixture TK06 Updated', lastName: pm.collectionVariables.get('runTag'), isActive: true });",
+                  "  pm.expect(data.shiftType).to.eql({\"code\":\"N\",\"name\":\"24 saat nöbet\",\"startTime\":\"08:00\",\"endTime\":\"08:00\",\"durationHours\":24,\"endsNextDay\":true});",
+                  "  pm.expect(new Date(data.createdAt).toISOString()).to.eql(data.createdAt);",
+                  "  pm.expect(new Date(data.updatedAt).toISOString()).to.eql(data.updatedAt);",
+                  "  pm.expect(data.id).to.eql(Number(pm.collectionVariables.get('shiftId')));",
+                  "  pm.expect(data.createdAt).to.eql(pm.collectionVariables.get('shiftCreatedAt'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/shifts/{{shiftId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "shifts",
+                "{{shiftId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nurseId\": {{nurseId}},\n  \"shiftTypeCode\": \"N\",\n  \"shiftDate\": \"2032-12-15\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "API-T10. Güncellemenin kendi ID’sini çakışma kontrolünden çıkardığını doğrular."
+          }
+        },
+        {
+          "name": "10 - Delete shift",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () {",
+                  "  pm.response.to.have.status(204);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  pm.expect(pm.response.text()).to.eql('');",
+                  "});",
+                  "if (pm.response.code === 204) {",
+                  "  pm.collectionVariables.set('deletedShiftId', pm.collectionVariables.get('shiftId'));",
+                  "  pm.collectionVariables.unset('shiftId');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/shifts/{{shiftId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "shifts",
+                "{{shiftId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Shift Types",
+      "item": [
+        {
+          "name": "API-T02 - List M, U, N",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data).to.eql([{\"code\":\"M\",\"name\":\"Normal mesai\",\"startTime\":\"08:00\",\"endTime\":\"17:00\",\"durationHours\":9,\"endsNextDay\":false},{\"code\":\"U\",\"name\":\"Uzun mesai\",\"startTime\":\"08:00\",\"endTime\":\"21:00\",\"durationHours\":13,\"endsNextDay\":false},{\"code\":\"N\",\"name\":\"24 saat nöbet\",\"startTime\":\"08:00\",\"endTime\":\"08:00\",\"durationHours\":24,\"endsNextDay\":true}]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/shift-types",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "shift-types"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Error & Business Rule Tests",
+      "item": [
+        {
+          "name": "API-T20 - Invalid nurse ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const result = pm.response.json();",
+                  "  pm.expect(result).to.have.all.keys('error');",
+                  "  pm.expect(result.error.code).to.eql('VALIDATION_ERROR');",
+                  "  pm.expect(result.error.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/nurses/0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "nurses",
+                "0"
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-T07/T20 - Deleted nurse is missing",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const result = pm.response.json();",
+                  "  pm.expect(result).to.have.all.keys('error');",
+                  "  pm.expect(result.error.code).to.eql('NURSE_NOT_FOUND');",
+                  "  pm.expect(result.error.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/nurses/{{deletedNurseId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "nurses",
+                "{{deletedNurseId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-T20 - Invalid shift ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const result = pm.response.json();",
+                  "  pm.expect(result).to.have.all.keys('error');",
+                  "  pm.expect(result.error.code).to.eql('VALIDATION_ERROR');",
+                  "  pm.expect(result.error.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/shifts/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "shifts",
+                "abc"
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-T11/T20 - Deleted shift is missing",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const result = pm.response.json();",
+                  "  pm.expect(result).to.have.all.keys('error');",
+                  "  pm.expect(result.error.code).to.eql('SHIFT_NOT_FOUND');",
+                  "  pm.expect(result.error.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/shifts/{{deletedShiftId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "shifts",
+                "{{deletedShiftId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-T20 - Unknown route",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const result = pm.response.json();",
+                  "  pm.expect(result).to.have.all.keys('error');",
+                  "  pm.expect(result.error.code).to.eql('ROUTE_NOT_FOUND');",
+                  "  pm.expect(result.error.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/unknown-route",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "unknown-route"
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-T06 - Negative years of service",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const result = pm.response.json();",
+                  "  pm.expect(result).to.have.all.keys('error');",
+                  "  pm.expect(result.error.code).to.eql('VALIDATION_ERROR');",
+                  "  pm.expect(result.error.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/nurses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "nurses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Fixture TK06\",\n  \"lastName\": \"{{runTag}}\",\n  \"yearsOfService\": -1,\n  \"canWorkRegular\": true,\n  \"canWorkExtended\": true,\n  \"canWorkOnCall\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-T12 - Assignment to missing nurse",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const result = pm.response.json();",
+                  "  pm.expect(result).to.have.all.keys('error');",
+                  "  pm.expect(result.error.code).to.eql('NURSE_NOT_FOUND');",
+                  "  pm.expect(result.error.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/shifts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "shifts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nurseId\": {{deletedNurseId}},\n  \"shiftTypeCode\": \"M\",\n  \"shiftDate\": \"2032-12-16\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-T12 - Invalid calendar date",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const result = pm.response.json();",
+                  "  pm.expect(result).to.have.all.keys('error');",
+                  "  pm.expect(result.error.code).to.eql('VALIDATION_ERROR');",
+                  "  pm.expect(result.error.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/shifts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "shifts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nurseId\": {{nurseId}},\n  \"shiftTypeCode\": \"M\",\n  \"shiftDate\": \"2032-02-30\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-T12 - Unknown shift type",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const result = pm.response.json();",
+                  "  pm.expect(result).to.have.all.keys('error');",
+                  "  pm.expect(result.error.code).to.eql('VALIDATION_ERROR');",
+                  "  pm.expect(result.error.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/shifts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "shifts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nurseId\": {{nurseId}},\n  \"shiftTypeCode\": \"X\",\n  \"shiftDate\": \"2032-12-16\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-T13 - Nurse is not eligible for U",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const result = pm.response.json();",
+                  "  pm.expect(result).to.have.all.keys('error');",
+                  "  pm.expect(result.error.code).to.eql('SHIFT_NOT_ALLOWED');",
+                  "  pm.expect(result.error.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/shifts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "shifts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nurseId\": {{nurseId}},\n  \"shiftTypeCode\": \"U\",\n  \"shiftDate\": \"2032-12-16\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-T21 - Malformed JSON",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const result = pm.response.json();",
+                  "  pm.expect(result).to.have.all.keys('error');",
+                  "  pm.expect(result.error.code).to.eql('INVALID_JSON');",
+                  "  pm.expect(result.error.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/nurses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "nurses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"firstName\":",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-T21 - Non-JSON body",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 415', function () {",
+                  "  pm.response.to.have.status(415);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const result = pm.response.json();",
+                  "  pm.expect(result).to.have.all.keys('error');",
+                  "  pm.expect(result.error.code).to.eql('UNSUPPORTED_MEDIA_TYPE');",
+                  "  pm.expect(result.error.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/nurses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "nurses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "Fixture TK06",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-T21 - Oversized JSON",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('oversizedName', 'X'.repeat(103000));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 413', function () {",
+                  "  pm.response.to.have.status(413);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const result = pm.response.json();",
+                  "  pm.expect(result).to.have.all.keys('error');",
+                  "  pm.expect(result.error.code).to.eql('PAYLOAD_TOO_LARGE');",
+                  "  pm.expect(result.error.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/nurses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "nurses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"{{oversizedName}}\",\n  \"lastName\": \"{{runTag}}\",\n  \"yearsOfService\": 3,\n  \"canWorkRegular\": true,\n  \"canWorkExtended\": true,\n  \"canWorkOnCall\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Fixture - Create N on year end",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data).to.have.all.keys('id', 'nurseId', 'shiftTypeCode', 'shiftDate', 'nurse', 'shiftType', 'createdAt', 'updatedAt');",
+                  "  pm.expect(Number.isInteger(data.id) && data.id > 0).to.eql(true);",
+                  "  pm.expect(data).to.include({ nurseId: Number(pm.collectionVariables.get('nurseId')), shiftTypeCode: 'N', shiftDate: '2032-12-31' });",
+                  "  pm.expect(data.nurse).to.eql({ id: Number(pm.collectionVariables.get('nurseId')), firstName: 'Fixture TK06 Updated', lastName: pm.collectionVariables.get('runTag'), isActive: true });",
+                  "  pm.expect(data.shiftType).to.eql({\"code\":\"N\",\"name\":\"24 saat nöbet\",\"startTime\":\"08:00\",\"endTime\":\"08:00\",\"durationHours\":24,\"endsNextDay\":true});",
+                  "  pm.expect(new Date(data.createdAt).toISOString()).to.eql(data.createdAt);",
+                  "  pm.expect(new Date(data.updatedAt).toISOString()).to.eql(data.updatedAt);",
+                  "  pm.expect(pm.response.headers.get('Location')).to.eql('/api/v1/shifts/' + data.id);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "  const id = pm.response.json().data.id;",
+                  "  if (Number.isInteger(id) && id > 0 && id <= 2147483647) pm.collectionVariables.set('nightShiftId', String(id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/shifts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "shifts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nurseId\": {{nurseId}},\n  \"shiftTypeCode\": \"N\",\n  \"shiftDate\": \"2032-12-31\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-T14 - Same nurse and day",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const result = pm.response.json();",
+                  "  pm.expect(result).to.have.all.keys('error');",
+                  "  pm.expect(result.error.code).to.eql('DUPLICATE_ASSIGNMENT');",
+                  "  pm.expect(result.error.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/shifts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "shifts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nurseId\": {{nurseId}},\n  \"shiftTypeCode\": \"M\",\n  \"shiftDate\": \"2032-12-31\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-T15 - Shift after N across the year boundary",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const result = pm.response.json();",
+                  "  pm.expect(result).to.have.all.keys('error');",
+                  "  pm.expect(result.error.code).to.eql('POST_CALL_REST_CONFLICT');",
+                  "  pm.expect(result.error.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/shifts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "shifts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nurseId\": {{nurseId}},\n  \"shiftTypeCode\": \"M\",\n  \"shiftDate\": \"2033-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Fixture - Create M for reverse rest test",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data).to.have.all.keys('id', 'nurseId', 'shiftTypeCode', 'shiftDate', 'nurse', 'shiftType', 'createdAt', 'updatedAt');",
+                  "  pm.expect(Number.isInteger(data.id) && data.id > 0).to.eql(true);",
+                  "  pm.expect(data).to.include({ nurseId: Number(pm.collectionVariables.get('nurseId')), shiftTypeCode: 'M', shiftDate: '2033-02-01' });",
+                  "  pm.expect(data.nurse).to.eql({ id: Number(pm.collectionVariables.get('nurseId')), firstName: 'Fixture TK06 Updated', lastName: pm.collectionVariables.get('runTag'), isActive: true });",
+                  "  pm.expect(data.shiftType).to.eql({\"code\":\"M\",\"name\":\"Normal mesai\",\"startTime\":\"08:00\",\"endTime\":\"17:00\",\"durationHours\":9,\"endsNextDay\":false});",
+                  "  pm.expect(new Date(data.createdAt).toISOString()).to.eql(data.createdAt);",
+                  "  pm.expect(new Date(data.updatedAt).toISOString()).to.eql(data.updatedAt);",
+                  "  pm.expect(pm.response.headers.get('Location')).to.eql('/api/v1/shifts/' + data.id);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "  const id = pm.response.json().data.id;",
+                  "  if (Number.isInteger(id) && id > 0 && id <= 2147483647) pm.collectionVariables.set('followingShiftId', String(id));",
+                  "}",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('followingShiftSnapshot', JSON.stringify(pm.response.json().data));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/shifts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "shifts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nurseId\": {{nurseId}},\n  \"shiftTypeCode\": \"M\",\n  \"shiftDate\": \"2033-02-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-T16 - N before an existing next-day shift",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const result = pm.response.json();",
+                  "  pm.expect(result).to.have.all.keys('error');",
+                  "  pm.expect(result.error.code).to.eql('POST_CALL_REST_CONFLICT');",
+                  "  pm.expect(result.error.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/shifts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "shifts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nurseId\": {{nurseId}},\n  \"shiftTypeCode\": \"N\",\n  \"shiftDate\": \"2033-01-31\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-T17 - Update into a rest conflict",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const result = pm.response.json();",
+                  "  pm.expect(result).to.have.all.keys('error');",
+                  "  pm.expect(result.error.code).to.eql('POST_CALL_REST_CONFLICT');",
+                  "  pm.expect(result.error.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/shifts/{{followingShiftId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "shifts",
+                "{{followingShiftId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nurseId\": {{nurseId}},\n  \"shiftTypeCode\": \"M\",\n  \"shiftDate\": \"2033-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-T17 - Read unchanged shift after rejected update",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data).to.eql(JSON.parse(pm.collectionVariables.get('followingShiftSnapshot')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/shifts/{{followingShiftId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "shifts",
+                "{{followingShiftId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-T18 - Deactivate referenced nurse",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data).to.eql({ id: Number(pm.collectionVariables.get('nurseId')), isActive: false, action: 'deactivated' });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/nurses/{{nurseId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "nurses",
+                "{{nurseId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-T18 - Verify assignment is preserved",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data).to.have.all.keys('id', 'nurseId', 'shiftTypeCode', 'shiftDate', 'nurse', 'shiftType', 'createdAt', 'updatedAt');",
+                  "  pm.expect(Number.isInteger(data.id) && data.id > 0).to.eql(true);",
+                  "  pm.expect(data).to.include({ nurseId: Number(pm.collectionVariables.get('nurseId')), shiftTypeCode: 'N', shiftDate: '2032-12-31' });",
+                  "  pm.expect(data.nurse).to.eql({ id: Number(pm.collectionVariables.get('nurseId')), firstName: 'Fixture TK06 Updated', lastName: pm.collectionVariables.get('runTag'), isActive: false });",
+                  "  pm.expect(data.shiftType).to.eql({\"code\":\"N\",\"name\":\"24 saat nöbet\",\"startTime\":\"08:00\",\"endTime\":\"08:00\",\"durationHours\":24,\"endsNextDay\":true});",
+                  "  pm.expect(new Date(data.createdAt).toISOString()).to.eql(data.createdAt);",
+                  "  pm.expect(new Date(data.updatedAt).toISOString()).to.eql(data.updatedAt);",
+                  "  pm.expect(data.id).to.eql(Number(pm.collectionVariables.get('nightShiftId')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/shifts/{{nightShiftId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "shifts",
+                "{{nightShiftId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-T18 - Verify nurse is excluded from active list",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data).to.be.an('array');",
+                  "  pm.expect(data.every(nurse => nurse.id !== Number(pm.collectionVariables.get('nurseId')))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/nurses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "nurses"
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-T13 - Inactive nurse cannot be assigned",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const result = pm.response.json();",
+                  "  pm.expect(result).to.have.all.keys('error');",
+                  "  pm.expect(result.error.code).to.eql('NURSE_INACTIVE');",
+                  "  pm.expect(result.error.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/shifts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "shifts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nurseId\": {{nurseId}},\n  \"shiftTypeCode\": \"M\",\n  \"shiftDate\": \"2033-02-03\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-T19 - Reactivate nurse",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data).to.have.all.keys('id', 'firstName', 'lastName', 'yearsOfService', 'canWorkRegular', 'canWorkExtended', 'canWorkOnCall', 'isActive', 'createdAt', 'updatedAt');",
+                  "  pm.expect(Number.isInteger(data.id) && data.id > 0).to.eql(true);",
+                  "  pm.expect(data.lastName).to.eql(pm.collectionVariables.get('runTag'));",
+                  "  pm.expect(new Date(data.createdAt).toISOString()).to.eql(data.createdAt);",
+                  "  pm.expect(new Date(data.updatedAt).toISOString()).to.eql(data.updatedAt);",
+                  "  pm.expect(data).to.include({ id: Number(pm.collectionVariables.get('nurseId')), firstName: 'Fixture TK06 Updated', yearsOfService: 4, canWorkRegular: true, canWorkExtended: false, canWorkOnCall: true, isActive: true });",
+                  "  pm.expect(data.createdAt).to.eql(pm.collectionVariables.get('nurseCreatedAt'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/nurses/{{nurseId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "nurses",
+                "{{nurseId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Fixture TK06 Updated\",\n  \"lastName\": \"{{runTag}}\",\n  \"yearsOfService\": 4,\n  \"canWorkRegular\": true,\n  \"canWorkExtended\": false,\n  \"canWorkOnCall\": true,\n  \"isActive\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-T19 - Verify nurse appears in active list",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.some(nurse => nurse.id === Number(pm.collectionVariables.get('nurseId')) && nurse.isActive)).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/nurses?status=active",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "nurses"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "active"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cleanup - Delete year-end N shift",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () {",
+                  "  pm.response.to.have.status(204);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  pm.expect(pm.response.text()).to.eql('');",
+                  "});",
+                  "if (pm.response.code === 204) {",
+                  "  pm.collectionVariables.unset('nightShiftId');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/shifts/{{nightShiftId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "shifts",
+                "{{nightShiftId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cleanup - Delete following M shift",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () {",
+                  "  pm.response.to.have.status(204);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  pm.expect(pm.response.text()).to.eql('');",
+                  "});",
+                  "if (pm.response.code === 204) {",
+                  "  pm.collectionVariables.unset('followingShiftId');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/shifts/{{followingShiftId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "shifts",
+                "{{followingShiftId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cleanup - Delete main nurse after shifts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () {",
+                  "  pm.response.to.have.status(204);",
+                  "});",
+                  "pm.test('Yanıt API v0.2 sözleşmesine uygun', function () {",
+                  "  pm.expect(pm.response.text()).to.eql('');",
+                  "});",
+                  "if (pm.response.code === 204) {",
+                  "  pm.collectionVariables.unset('nurseId');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/nurses/{{nurseId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "nurses",
+                "{{nurseId}}"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
