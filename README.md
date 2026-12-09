@@ -23,7 +23,6 @@ Node.js 22.18.0 veya üzeri ve Git gerekir. PowerShell’de çalıştır.
 ```powershell
 git clone https://github.com/besteozdemir/shiftcare-backend.git
 cd shiftcare-backend
-git switch chore/backend-release-preparation
 npm.cmd ci
 Copy-Item .env.example .env
 ```
